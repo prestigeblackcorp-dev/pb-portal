@@ -29,6 +29,7 @@
   // default ON; features needing owner-provisioned keys default OFF until the
   // keys exist (the worker also self-gates on env presence).
   g.PB_FLAGS = {
+    slingshotExtend: true,   // ON (2026-12-12, owner enabled after deploying the worker): portal "Extend Your Slingshot" on hourly Slingshot bookings -- add hours at $75/hr (caps at 8h total, then nudges to upgrade) + upgrade to a full day ($300 + $250 refundable deposit = one $550 charge), paid via the SAME card rails. Add-hours stamps an amendment on the already-signed waiver (no re-sign); upgrade converts hourly->daily + prompts the new daily rental agreement. REQUIRES worker endpoints /portal/add-hours + /portal/upgrade-full-day (deployed 2026-12-12). Reversible: false -> card hidden.
     routedEta:   true,   // A -- OSRM .duration live ETA (client-only)
     vehicleBadge:true,   // B -- vehicle + "PB Verified Chauffeur" on rider card
     pwa:         true,   // C -- register service worker + installable manifest

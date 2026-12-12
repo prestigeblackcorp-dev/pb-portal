@@ -568,6 +568,9 @@
 
 <script>
 const WORKER = (typeof PB_WORKER!=='undefined'?PB_WORKER:'https://pb-booking.prestigeblackcorp.workers.dev');
+// Direct Google review link (same default used across the app). The button opens this so the review ALWAYS
+// works even if the worker /r/ route isn't deployed yet; suppression is handled separately (see showReviewCta).
+const PB_REVIEW_URL = (typeof PB_REVIEW!=='undefined'?PB_REVIEW:'https://g.page/r/CbWVnx8A8oUZEAE/review');
 
 // --- State -----------------------------------------------------------------
 var _initEmail = ''; try{ _initEmail = localStorage.getItem('pb_portal_email')||''; }catch(e){}
@@ -603,8 +606,9 @@ var VEHICLE_MILEAGE = {
   "Macan":              { miles: 150, overage: 3.00  },
   "Porsche Boxster S":  { miles: 125, overage: 5.00  },
   "C300":               { miles: 150, overage: 3.00  },
+  "Mercedes A220":      { miles: 150, overage: 3.00  },
   "Lambo Huracan":      { miles: 125, overage: 10.00 },
-  "Polaris Slingshot":  { miles: 300, overage: 1.00  },
+  "Polaris Slingshot":  { miles: 200, overage: 2.00  },
 };
 var VEHICLE_INFO = {
   "Corvette":           { year:'2023', make:'Chevrolet',    model:'Corvette C8',            color:'White', vin:'1G1YB2D47P5120874' },
@@ -614,6 +618,7 @@ var VEHICLE_INFO = {
   "Macan":              { year:'2025', make:'Porsche',      model:'Macan',                  color:'Black', vin:'WP1AA2A50SLB08321'  },
   "Porsche Boxster S":  { year:'2013', make:'Porsche',      model:'Boxster S',              color:'White', vin:'WPOCB2A85DS133371'  },
   "C300":               { year:'2022', make:'Mercedes-Benz',model:'C300 AMG',               color:'Gray',  vin:'W1KAF4HB5NR044083'  },
+  "Mercedes A220":      { year:'2020', make:'Mercedes-Benz',model:'A220',                   color:'White', vin:'W1K3G4EB5LJ205490'  },
   "Accord":             { year:'2016', make:'Honda',        model:'Accord Coupe',           color:'Black', vin:'1HGCT1B3XGAO12602'  },
   "Lambo Huracan":      { year:'2015', make:'Lamborghini',  model:'Hurac\u00E1n',                color:'Gray',  vin:'ZHWUC1ZF7FLA00990'  },
   "Lambo Urus":         { year:'2020', make:'Lamborghini',  model:'Urus',                   color:'Blue',  vin:'ZPBUA1ZL0LLA09861'  },
@@ -984,15 +989,18 @@ function _smFillContractTmpl(bk, data, drvIdx, readOnly){
   var _sVm = VEHICLE_MILEAGE[bk.vehicle]||{};
   // includedMiles is the TOTAL for the trip -> derive per-day from it (don't multiply the total by days).
   var _sDaysM = _sbd.days||1;
+  // HOURLY SLINGSHOT: flat per-booking mileage cap (not per-day); includedMiles IS the whole cap, blank = uncapped.
+  var _sHrlySling = (bk.vehicle==='Polaris Slingshot' && bk.type==='hourly');
+  var _sHrlyMiles = _sHrlySling?(Number(bk.includedMiles)||0):0;
   var _sTripTot = (Number(bk.includedMiles)>0)?Number(bk.includedMiles):((Number(_sVm.miles)||0)*_sDaysM);
   var _sPerDay = (Number(bk.includedMiles)>0&&_sDaysM>0)?Math.round(Number(bk.includedMiles)/_sDaysM):(Number(_sVm.miles)||0);
   var _sOvRate = Number(bk.overageRate)||_sVm.overage||0;
-  var _sIsUnlim = (Number(bk.unlimited)>0 && !bk.doubleMiles)||!_sPerDay;   // legacy uncapped only; Double Miles uses the standard clause with the doubled allowance
-  var _sMilesDisp = _sIsUnlim?'Unlimited':_sPerDay.toLocaleString()+' mi/day';
-  var _sTripMiles = _sIsUnlim?'Unlimited':_sTripTot.toLocaleString()+' mi';
+  var _sIsUnlim = _sHrlySling?!(_sHrlyMiles>0):((Number(bk.unlimited)>0 && !bk.doubleMiles)||!_sPerDay);   // legacy uncapped only; Double Miles uses the standard clause with the doubled allowance
+  var _sMilesDisp = _sIsUnlim?'Unlimited':(_sHrlySling?_sHrlyMiles.toLocaleString()+' mi':_sPerDay.toLocaleString()+' mi/day');
+  var _sTripMiles = _sIsUnlim?'Unlimited':(_sHrlySling?_sHrlyMiles.toLocaleString()+' mi':_sTripTot.toLocaleString()+' mi');
   var _sOverageDisp = _sIsUnlim?'N/A':(_sOvRate?'$'+_sOvRate+'/mi over limit':'N/A');
   var _sBrokerLine = bk.broker?'<div class="fr"><span class="fl">Referred By (Broker):</span><span class="fv">'+esc(bk.broker)+'</span></div>':'';
-  var _sMilagePol = _sIsUnlim?'Mileage: This rental includes unlimited mileage at no additional per-mile charge.':'Mileage: This rental includes '+_sPerDay.toLocaleString()+' miles per day ('+_sTripMiles+' for this rental). Miles driven beyond the included amount will be charged at $'+_sOvRate+' per mile.';
+  var _sMilagePol = _sIsUnlim?'Mileage: This rental includes unlimited mileage at no additional per-mile charge.':(_sHrlySling?'Mileage: This booking includes '+_sHrlyMiles.toLocaleString()+' miles for the '+_sDaysM+'-hour rental. Miles driven beyond the included amount will be charged at $'+_sOvRate+' per mile.':'Mileage: This rental includes '+_sPerDay.toLocaleString()+' miles per day ('+_sTripMiles+' for this rental). Miles driven beyond the included amount will be charged at $'+_sOvRate+' per mile.');
   var _sBdTable = _buildBreakdownTable(bk);
   var _sr = v => () => v;
   var _origTmpl = tmpl;
@@ -1052,7 +1060,7 @@ function _smFillContractTmpl(bk, data, drvIdx, readOnly){
     .replace(/\{\{broker_line\}\}/gi, _sr(_sBrokerLine))
     .replace(/\{\{broker_fee_rate\}\}/gi, _sr(bk.brokerFee?'$'+bk.brokerFee+'/day':'N/A'))
     .replace(/\{\{source\}\}/gi, _sr(esc(bk.source||'')))
-    .replace(/\{\{included_miles\}\}/gi, _sr(_sIsUnlim?'Unlimited':String(_sPerDay)))
+    .replace(/\{\{included_miles\}\}/gi, _sr(_sIsUnlim?'Unlimited':(_sHrlySling?String(_sHrlyMiles):String(_sPerDay))))
     .replace(/\{\{overage_rate\}\}/gi, _sr(_sIsUnlim?'N/A':(_sOvRate?'$'+_sOvRate+'/mi':'N/A')))
     .replace(/\{\{mileage_limit_display\}\}/gi, _sr(_sMilesDisp))
     .replace(/\{\{trip_total_miles\}\}/gi, _sr(_sTripMiles))
@@ -1063,7 +1071,7 @@ function _smFillContractTmpl(bk, data, drvIdx, readOnly){
     .replace(/\{\{pet_fee\}\}/gi, _sr(Number(bk.pet)?'$'+bk.pet:'N/A'))
     .replace(/\{\{loyalty_discount\}\}/gi, _sr(''))
     .replace(/\{\{odometer_in\}\}/gi, _sr(bk.odomIn?Number(bk.odomIn).toLocaleString()+' mi':''))
-    .replace(/\{\{mileage_policy\}\}/gi, _sr(_sMilagePol))
+    .replace(/\{\{mileage_policy\}\}/gi, _sr(_sMilagePol + _slingAmendNote(bk)))
     .replace(/\{\{fuel_policy\}\}/gi, 'Fuel: The vehicle will be delivered at the fuel level noted at pickup. Renter agrees to return the vehicle at or above that level. Any fuel shortfall will be charged at $30.00 per quarter tank.')
     .replace(/\{\{net_revenue\}\}/gi, _sr('$'+(_sbd.subtotal-(Number(bk.brokerFee)||0)*_sbd.days).toFixed(2)))
     .replace(/\{\{additional_drivers\}\}/gi, _sr(_buildAdditionalDriversHtml(bk, true)))
@@ -1227,15 +1235,18 @@ function _initSigningMode(bookingId, driverIdx, fromPortal){
     var _sVm = VEHICLE_MILEAGE[bk.vehicle]||{};
     // includedMiles is the TOTAL for the trip -> derive per-day from it (don't multiply the total by days).
     var _sDaysM = _sbd.days||1;
+    // HOURLY SLINGSHOT: flat per-booking mileage cap (not per-day); includedMiles IS the whole cap, blank = uncapped.
+    var _sHrlySling = (bk.vehicle==='Polaris Slingshot' && bk.type==='hourly');
+    var _sHrlyMiles = _sHrlySling?(Number(bk.includedMiles)||0):0;
     var _sTripTot = (Number(bk.includedMiles)>0)?Number(bk.includedMiles):((Number(_sVm.miles)||0)*_sDaysM);
     var _sPerDay = (Number(bk.includedMiles)>0&&_sDaysM>0)?Math.round(Number(bk.includedMiles)/_sDaysM):(Number(_sVm.miles)||0);
     var _sOvRate = Number(bk.overageRate)||_sVm.overage||0;
-    var _sIsUnlim = (Number(bk.unlimited)>0 && !bk.doubleMiles)||!_sPerDay;   // legacy uncapped only; Double Miles uses the standard clause with the doubled allowance
-    var _sMilesDisp = _sIsUnlim?'Unlimited':_sPerDay.toLocaleString()+' mi/day';
-    var _sTripMiles = _sIsUnlim?'Unlimited':_sTripTot.toLocaleString()+' mi';
+    var _sIsUnlim = _sHrlySling?!(_sHrlyMiles>0):((Number(bk.unlimited)>0 && !bk.doubleMiles)||!_sPerDay);   // legacy uncapped only; Double Miles uses the standard clause with the doubled allowance
+    var _sMilesDisp = _sIsUnlim?'Unlimited':(_sHrlySling?_sHrlyMiles.toLocaleString()+' mi':_sPerDay.toLocaleString()+' mi/day');
+    var _sTripMiles = _sIsUnlim?'Unlimited':(_sHrlySling?_sHrlyMiles.toLocaleString()+' mi':_sTripTot.toLocaleString()+' mi');
     var _sOverageDisp = _sIsUnlim?'N/A':(_sOvRate?'$'+_sOvRate+'/mi over limit':'N/A');
     var _sBrokerLine = bk.broker?'<div class="fr"><span class="fl">Referred By (Broker):</span><span class="fv">'+esc(bk.broker)+'</span></div>':'';
-    var _sMilagePol = _sIsUnlim?'Mileage: This rental includes unlimited mileage at no additional per-mile charge.':'Mileage: This rental includes '+_sPerDay.toLocaleString()+' miles per day ('+_sTripMiles+' for this rental). Miles driven beyond the included amount will be charged at $'+_sOvRate+' per mile.';
+    var _sMilagePol = _sIsUnlim?'Mileage: This rental includes unlimited mileage at no additional per-mile charge.':(_sHrlySling?'Mileage: This booking includes '+_sHrlyMiles.toLocaleString()+' miles for the '+_sDaysM+'-hour rental. Miles driven beyond the included amount will be charged at $'+_sOvRate+' per mile.':'Mileage: This rental includes '+_sPerDay.toLocaleString()+' miles per day ('+_sTripMiles+' for this rental). Miles driven beyond the included amount will be charged at $'+_sOvRate+' per mile.');
     var _sBdTable = _buildBreakdownTable(bk);
     var _sr = v => () => v;
     var _origTmpl = tmpl;
@@ -1296,7 +1307,7 @@ function _initSigningMode(bookingId, driverIdx, fromPortal){
       .replace(/\{\{broker_line\}\}/gi, _sr(_sBrokerLine))
       .replace(/\{\{broker_fee_rate\}\}/gi, _sr(bk.brokerFee?'$'+bk.brokerFee+'/day':'N/A'))
       .replace(/\{\{source\}\}/gi, _sr(esc(bk.source||'')))
-      .replace(/\{\{included_miles\}\}/gi, _sr(_sIsUnlim?'Unlimited':String(_sPerDay)))
+      .replace(/\{\{included_miles\}\}/gi, _sr(_sIsUnlim?'Unlimited':(_sHrlySling?String(_sHrlyMiles):String(_sPerDay))))
       .replace(/\{\{overage_rate\}\}/gi, _sr(_sIsUnlim?'N/A':(_sOvRate?'$'+_sOvRate+'/mi':'N/A')))
       .replace(/\{\{mileage_limit_display\}\}/gi, _sr(_sMilesDisp))
       .replace(/\{\{trip_total_miles\}\}/gi, _sr(_sTripMiles))
@@ -1307,7 +1318,7 @@ function _initSigningMode(bookingId, driverIdx, fromPortal){
       .replace(/\{\{pet_fee\}\}/gi, _sr(Number(bk.pet)?'$'+bk.pet:'N/A'))
       .replace(/\{\{loyalty_discount\}\}/gi, _sr(''))
       .replace(/\{\{odometer_in\}\}/gi, _sr(bk.odomIn?Number(bk.odomIn).toLocaleString()+' mi':''))
-      .replace(/\{\{mileage_policy\}\}/gi, _sr(_sMilagePol))
+      .replace(/\{\{mileage_policy\}\}/gi, _sr(_sMilagePol + _slingAmendNote(bk)))
       .replace(/\{\{fuel_policy\}\}/gi, 'Fuel: The vehicle will be delivered at the fuel level noted at pickup. Renter agrees to return the vehicle at or above that level. Any fuel shortfall will be charged at $30.00 per quarter tank.')
       .replace(/\{\{net_revenue\}\}/gi, _sr('$'+(_sbd.subtotal-(Number(bk.brokerFee)||0)*_sbd.days).toFixed(2)))
       .replace(/\{\{additional_drivers\}\}/gi, _sr(_buildAdditionalDriversHtml(bk, true)))
@@ -2899,6 +2910,112 @@ async function addUnlimited(bookingId){
 }
 
 var PB_CRYPTO_LIVE = false;   // flip to true once Coinbase key is set + worker deployed -> reveals the portal crypto button
+// ── SLINGSHOT HOURLY: extend (add $75/hr) or upgrade to a full day ($300 + $250 dep) ──────────────
+// Add-hours: no NEW signature -- the worker stamps an amendment on the existing signed waiver (updated
+// hours + included mileage). Caps at 8h total, then nudges to the full-day upgrade. Upgrade: one $550
+// charge, converts the booking hourly->daily and emails a fresh daily rental agreement to sign. Both
+// pay through the SAME Square/Stripe rail the rest of the portal uses (worker decides, server-authoritative).
+function _slingExtendOn(){ try{ return !!((window.PB_FLAGS||{}).slingshotExtend); }catch(e){ return false; } }   // opt-in (like chauffeurPortal): dormant until the worker patch is deployed + PB_FLAGS.slingshotExtend=true
+function _slingHourlyMilesPortal(hrs){
+  hrs=Number(hrs)||0; if(hrs<=0) return 0;
+  var cap=((typeof VEHICLE_MILEAGE!=='undefined'&&VEHICLE_MILEAGE['Polaris Slingshot'])?Number(VEHICLE_MILEAGE['Polaris Slingshot'].miles):0)||200;
+  return Math.min(Math.round(hrs*30), cap);
+}
+// Hourly-Slingshot add-hours AMENDMENT note (mirrors dashboard). Appended to the Mileage clause of the
+// already-signed waiver so the signed doc reflects added hours -- no new signature. '' unless amendments exist.
+function _slingAmendNote(b){
+  try{
+    if(!b || b.vehicle!=='Polaris Slingshot' || b.type!=='hourly') return '';
+    var a=Array.isArray(b.hourlyAmendments)?b.hourlyAmendments.filter(function(x){return x&&!x._deleted;}):[];
+    if(!a.length) return '';
+    var added=a.reduce(function(s,x){return s+(Number(x.hrs)||0);},0);
+    if(added<=0) return '';
+    var total=Number(b.days)||0, orig=Math.max(0,total-added), last=a[a.length-1];
+    var when=(last&&last.at)?(' (latest '+new Date(last.at).toLocaleDateString()+')'):'';
+    return ' Amendment: '+added+' additional hour'+(added===1?'':'s')+' added after signing'+when+' — rental period updated to '+total+' hour'+(total===1?'':'s')+' (originally '+orig+'); included mileage updated accordingly.';
+  }catch(e){ return ''; }
+}
+function showSlingshotExtend(b){
+  if(!_slingExtendOn() || !b || b.vehicle!=='Polaris Slingshot' || b.type!=='hourly') return '';
+  var s=(b.status||'').toLowerCase(); if(['cancelled','completed','voided'].indexOf(s)!==-1) return '';
+  var bid=b.id;
+  var booked=Math.max(0, Number(b.days)||0);          // b.days holds HOURS for hourly bookings
+  var RATE=75, MAXTOTAL=8;                             // $/hr add-on; 8h = the top hourly tier -> upgrade beyond
+  var maxAdd=Math.max(0, MAXTOTAL-booked);
+  var curMiles=_slingHourlyMilesPortal(booked);
+
+  var addBlock='';
+  if(maxAdd>=1){
+    addBlock=
+      '<div style="font-size:13px;font-weight:800;color:#7ee0a0;margin-bottom:3px;">⏱ Add Hours</div>'+
+      '<div style="font-size:11px;color:rgba(255,255,255,.55);line-height:1.5;margin-bottom:10px;">You have <strong style="color:#7ee0a0;">'+booked+' hr</strong> booked ('+curMiles+' mi included). Add more at <strong>$'+RATE+'/hr</strong> — up to '+MAXTOTAL+' hr total. No new signature needed; your signed waiver updates to show the added time.</div>'+
+      '<div style="display:flex;align-items:center;gap:14px;justify-content:center;margin:6px 0 2px;">'+
+        '<button type="button" onclick="_slingAddStep(\''+bid+'\',-1)" aria-label="Fewer hours" style="width:38px;height:38px;border-radius:9px;border:1px solid var(--border);background:rgba(255,255,255,.05);color:#fff;font-size:20px;font-weight:800;cursor:pointer;">−</button>'+
+        '<div style="min-width:70px;text-align:center;"><div style="font-size:22px;font-weight:800;color:#7ee0a0;">+<span id="slAddHrs_'+bid+'">0</span></div><div style="font-size:10px;color:rgba(255,255,255,.5);">hours</div></div>'+
+        '<button type="button" onclick="_slingAddStep(\''+bid+'\',1)" aria-label="More hours" style="width:38px;height:38px;border-radius:9px;border:1px solid var(--border);background:rgba(255,255,255,.05);color:#fff;font-size:20px;font-weight:800;cursor:pointer;">+</button>'+
+      '</div>'+
+      '<div id="slAddInfo_'+bid+'" style="font-size:11px;color:rgba(255,255,255,.5);text-align:center;margin-top:8px;min-height:16px;"></div>'+
+      '<input type="hidden" id="slAddVal_'+bid+'" value="0" data-max="'+maxAdd+'" data-booked="'+booked+'">'+
+      '<button onclick="slingAddHours(\''+bid+'\')" id="slAddBtn_'+bid+'" disabled style="width:100%;margin-top:10px;padding:12px;background:linear-gradient(135deg,#1f9d57,#15803d);color:#fff;border:none;border-radius:10px;font-weight:800;font-size:14px;cursor:pointer;opacity:.5;letter-spacing:.02em;">Select hours to add</button>';
+  } else {
+    addBlock='<div style="font-size:12px;color:rgba(255,255,255,.6);line-height:1.5;">⏱ You’re at the '+MAXTOTAL+'-hour tier. For more time, upgrade to a full day below — or call <a href="tel:2142072481" style="color:#7ee0a0;">(214) 207-2481</a>.</div>';
+  }
+
+  var upRate=300, upDep=250, upTotal=upRate+upDep;    // ONE $550 charge: day rate + refundable deposit
+  var upBlock=
+    '<div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);">'+
+      '<div style="font-size:13px;font-weight:800;color:#C9A962;margin-bottom:3px;">⭐ Upgrade to a Full Day</div>'+
+      '<div style="font-size:11px;color:rgba(255,255,255,.55);line-height:1.5;margin-bottom:10px;">Keep the car when your hours are up — the instant your hourly time ends you roll straight into a <strong>full-day rental</strong>, 200 miles included. $'+upRate+' day rate + $'+upDep+' refundable deposit. It’s added as a separate new trip with its own rental agreement to sign; your current hourly booking stays exactly as booked.</div>'+
+      '<button onclick="slingUpgradeFullDay(\''+bid+'\')" id="slUpBtn_'+bid+'" style="width:100%;padding:12px;background:linear-gradient(135deg,#C9A962,#a8873f);color:#1a1205;border:none;border-radius:10px;font-weight:800;font-size:14px;cursor:pointer;letter-spacing:.02em;">Upgrade — $'+upTotal+' →</button>'+
+      '<div style="font-size:10px;color:rgba(255,255,255,.4);margin-top:6px;text-align:center;">+5% processing +8.25% TX tax at checkout.</div>'+
+    '</div>';
+
+  return '<div style="margin-top:12px;border-top:1px solid var(--border);padding-top:12px;">'+
+    '<div style="background:rgba(126,224,160,.05);border:1px solid rgba(126,224,160,.22);border-radius:12px;padding:14px 16px;">'+
+      '<div style="font-size:14px;font-weight:800;color:#fff;margin-bottom:10px;">Extend Your Slingshot</div>'+
+      addBlock+upBlock+
+    '</div></div>';
+}
+function _slingAddStep(bid,delta){
+  var h=document.getElementById('slAddVal_'+bid); if(!h) return;
+  var max=Math.max(0, Number(h.getAttribute('data-max'))||0);
+  var booked=Math.max(0, Number(h.getAttribute('data-booked'))||0);
+  var cur=Math.max(0, Math.min(max, (Number(h.value)||0)+delta));
+  h.value=cur;
+  var hEl=document.getElementById('slAddHrs_'+bid); if(hEl) hEl.textContent=cur;
+  var RATE=75, newHrs=booked+cur, newMiles=_slingHourlyMilesPortal(newHrs);
+  var total=Math.round(cur*RATE*1.1325*100)/100;      // +5% fee +8.25% tax (display only; worker is authoritative)
+  var info=document.getElementById('slAddInfo_'+bid);
+  if(info) info.textContent = cur>0 ? ('New total: '+newHrs+' hr · '+newMiles+' mi included') : '';
+  var btn=document.getElementById('slAddBtn_'+bid);
+  if(btn){
+    if(cur>0){ btn.disabled=false; btn.style.opacity='1'; btn.textContent='Add '+cur+' hr — $'+total.toFixed(2)+' →'; }
+    else { btn.disabled=true; btn.style.opacity='.5'; btn.textContent='Select hours to add'; }
+  }
+}
+async function slingAddHours(bid){
+  var h=document.getElementById('slAddVal_'+bid); var add=h?Math.max(0,Math.round(Number(h.value)||0)):0;
+  if(add<=0){ toast('Choose how many hours to add first.','error'); return; }
+  var btn=document.getElementById('slAddBtn_'+bid); if(btn){ btn.disabled=true; btn.textContent='Loading…'; }
+  try{
+    var r=await fetch(`${WORKER}/portal/add-hours`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:state.email,token:state.token,bookingId:bid,addHours:add})});
+    var d=await r.json();
+    if(r.status===401){ _portalSessionExpired(); return; }
+    if(!r.ok||!d.url){ toast(d.error||'Unable to open payment. Call (214) 207-2481.','error'); _slingAddStep(bid,0); return; }
+    window.location.href=d.url;
+  }catch(e){ toast('Network error. Please try again.','error'); _slingAddStep(bid,0); }
+}
+async function slingUpgradeFullDay(bid){
+  var btn=document.getElementById('slUpBtn_'+bid); if(btn){ btn.disabled=true; btn.textContent='Loading…'; }
+  try{
+    var r=await fetch(`${WORKER}/portal/upgrade-full-day`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:state.email,token:state.token,bookingId:bid})});
+    var d=await r.json();
+    if(r.status===401){ _portalSessionExpired(); return; }
+    if(!r.ok||!d.url){ toast(d.error||'Unable to open payment. Call (214) 207-2481.','error'); if(btn){ btn.disabled=false; btn.textContent='Upgrade — $550 →'; } return; }
+    window.location.href=d.url;
+  }catch(e){ toast('Network error. Please try again.','error'); if(btn){ btn.disabled=false; btn.textContent='Upgrade — $550 →'; } }
+}
+
 function showPayBalance(b){
   const bal = Number(b.remainingBalance) || 0;
   if(bal < 0.50 || b.balancePaidAt || ['cancelled','completed','voided'].includes((b.status||'').toLowerCase())) return '';
@@ -3311,6 +3428,7 @@ function renderBookings(){
       ${showSignContract(b)}
       ${showAddUnlimited(b)}
       ${showChauffeurEnhance(b)}
+      ${showSlingshotExtend(b)}
       ${showPayBalance(b)}
       ${showPendingCharges(b)}
       ${showMileageTracker(b)}
@@ -3318,6 +3436,7 @@ function renderBookings(){
       ${paymentHistory}
       ${showDrivers(b)}
       ${rebookBtn}
+      ${showReviewCta(b)}
     </div>`;
   }).join('');
   _chStartCountdowns();
@@ -3342,16 +3461,56 @@ function _buildPaymentHistory(b){
   return `<div style="margin-top:10px;border-top:1px solid var(--border);padding-top:10px;"><div class="section-title" style="margin-top:0">Payment History</div>${rows.join('')}</div>`;
 }
 
+// Optional "Leave a Google review" CTA (customer-facing). The <a> opens the Google review page directly, so it
+// ALWAYS works. On click we also fire a best-effort GET to the worker /r/<id> redirect, which stamps
+// reviewClickedAt on the booking -- and the dashboard's 3-touch email cadence SKIPS any booking that has
+// reviewClickedAt set, so a customer who reviews from here is never sent the follow-up drip. Hidden when the
+// owner opted this booking out of reviews (noClientReview), when the trip is cancelled/voided, or once already
+// reviewed/clicked (shows a thank-you instead). Purely optional UI.
+function showReviewCta(b){
+  if(!b || b.noClientReview) return '';
+  var st=String(b.status||'').toLowerCase();
+  if(st==='cancelled' || b.voided || b.void) return '';
+  var live = (st==='confirmed'||st==='completed'||st==='active'||st==='in-progress'||st==='inprogress') || b.balancePaidAt || b.dateLock || b.stripePaid;
+  if(!live) return '';
+  if(b.reviewed || b.reviewClickedAt){
+    return '<div style="margin-top:12px;border-top:1px solid var(--border);padding-top:12px;text-align:center;font-size:12.5px;color:var(--green)">🙏 Thank you for reviewing Prestige Black!</div>';
+  }
+  return '<div style="margin-top:12px;border-top:1px solid var(--border);padding-top:12px;text-align:center">'+
+    '<div style="font-size:12.5px;color:var(--text-muted);margin-bottom:9px">Enjoying Prestige Black? A quick Google review means the world.</div>'+
+    '<a href="'+PB_REVIEW_URL+'" target="_blank" rel="noopener" onclick="_pbPortalReviewClicked(\''+esc(b.id)+'\')" '+
+      'style="display:inline-flex;align-items:center;gap:8px;padding:11px 24px;border-radius:10px;background:linear-gradient(135deg,#C9A962,#a8842f);color:#000;font-weight:800;font-size:14px;text-decoration:none;box-shadow:0 4px 14px rgba(201,169,98,.32)">'+
+      '⭐ Leave us a Google review</a>'+
+    '<div style="font-size:11px;color:var(--text-muted);margin-top:8px">Optional — takes about 20 seconds.</div>'+
+  '</div>';
+}
+// Fire-and-forget: stamp reviewClickedAt server-side (via /r/<id>) so the 3-touch email cadence is suppressed,
+// and optimistically flip this card to the thank-you state. The GET is best-effort (no-cors); the review page
+// itself is opened by the <a href>, so nothing breaks if /r/ isn't deployed yet. Re-render is deferred so the
+// new tab opens first.
+function _pbPortalReviewClicked(id){
+  try{
+    if(id && typeof WORKER!=='undefined' && WORKER){
+      try{ fetch(WORKER+'/r/'+encodeURIComponent(id)+'?src=portal',{mode:'no-cors',cache:'no-store'}); }catch(e){}
+    }
+    if(typeof state!=='undefined' && state && Array.isArray(state.bookings)){
+      var b=state.bookings.find(function(x){ return x && x.id===id; });
+      if(b && !b.reviewClickedAt){ b.reviewClickedAt=Date.now(); setTimeout(function(){ try{ renderBookings(); }catch(e){} }, 400); }
+    }
+  }catch(e){}
+}
+
 // --- Saved -----------------------------------------------------------------
 // --- Fleet -----------------------------------------------------------------
 var VEHICLE_RATES = {
   "Corvette":           { rate:450,  deposit:750,  type:'rental',    img:'https://prestigeblackrentals.com/cdn/shop/files/IMG_4934.jpg?v=1780329454&width=600',       desc:'2023 Chevrolet Corvette C8 \u00B7 White' },
   "Corvette Z51":       { rate:450,  deposit:750,  type:'rental',    img:'https://prestigeblackrentals.com/cdn/shop/files/67E01466-6370-4766-9664-B3177F7A0BF3.png?v=1774231506&width=600', desc:'2023 Chevrolet Corvette C8 Z51 \u00B7 Black' },
   "BMW M3":             { rate:450,  deposit:750,  type:'rental',    img:'https://prestigeblackrentals.com/cdn/shop/files/Sleek_BMW_M3_at_twilight.png?v=1772687164&width=600',            desc:'2026 BMW M3 Competition xDrive \u00B7 Black' },
-  "BMW i4":             { rate:150,  deposit:300,  type:'rental',    img:'https://prestigeblackrentals.com/cdn/shop/files/ChatGPT_Image_Mar_16_2026_10_29_04_PM.png?v=1773719350&width=600', desc:'2022 BMW i4 \u00B7 White' },
-  "Macan":              { rate:325,  deposit:500,  type:'rental',    img:'https://prestigeblackrentals.com/cdn/shop/files/Sleek_Porsche_Macan_at_twilight.png?v=1772687164&width=600',      desc:'2025 Porsche Macan \u00B7 Black' },
+  "BMW i4":             { rate:185,  deposit:500,  type:'rental',    img:'https://prestigeblackrentals.com/cdn/shop/files/ChatGPT_Image_Mar_16_2026_10_29_04_PM.png?v=1773719350&width=600', desc:'2022 BMW i4 \u00B7 White' },
+  "Macan":              { rate:225,  deposit:500,  type:'rental',    img:'https://prestigeblackrentals.com/cdn/shop/files/Sleek_Porsche_Macan_at_twilight.png?v=1772687164&width=600',      desc:'2025 Porsche Macan \u00B7 Black' },
   "Porsche Boxster S":  { rate:300,  deposit:500,  type:'rental',    img:'https://prestigeblackrentals.com/cdn/shop/files/IMG_7810.jpg?v=1778039085&width=600',        desc:'2013 Porsche Boxster S \u00B7 White' },
   "C300":               { rate:200,  deposit:500,  type:'rental',    img:'https://prestigeblackrentals.com/cdn/shop/files/Mercedes-Benz_AMG_C300_at_twilight.png?v=1772687163&width=600',  desc:'2022 Mercedes-Benz C300 AMG \u00B7 Gray' },
+  "Mercedes A220":      { rate:175,  deposit:500,  type:'rental',    img:'veh-a220.jpg',  desc:'2020 Mercedes-Benz A220 · White' },
   "Lambo Huracan":      { rate:1350, deposit:1000, type:'rental',    img:'https://prestigeblackrentals.com/cdn/shop/files/6E5F23BF-88AE-446E-BF29-516AECBB0BAD.png?v=1774231128&width=600', desc:'2015 Lamborghini Hurac\u00E1n \u00B7 Gray' },
   "Polaris Slingshot":  { rate:300,  deposit:250,  type:'rental',    img:'https://prestigeblackrentals.com/cdn/shop/files/IMG_8536.heic?v=1780329704&width=600',       desc:'2025 Polaris Slingshot SL' },
   "Escalade Chauffeur": { rate:200,  deposit:0,    type:'chauffeur', img:'https://prestigeblackrentals.com/cdn/shop/files/IMG_5982.png?v=1779149140&width=600', desc:'Cadillac Escalade ESV \u00B7 Black \u2014 Per hour' },
