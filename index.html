@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <script src="pb-config.js"></script>
+<script>if(typeof PB_FLAGS==='undefined')document.write('<script src="/pb-config.js"><\/script>');</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Prestige Black &#8212; Client Portal</title>
 <style>
@@ -238,7 +239,7 @@
   var promos=[], i=0, timer=null;
   function paint(){
     var p=promos[i]; if(!p) return;
-    tx.textContent=(p.title? p.title+' \u2014 ':'')+(p.summary||'Limited-time offer')+'  \u00b7  Code:';
+    tx.textContent=(p.title? p.title+' \u2014 ':'')+(p.summary||'Limited-time offer')+'  \u00b7  Website booking code:';
     cd.textContent=p.code;
     dots.innerHTML=promos.length>1?promos.map(function(_x,j){return '<i style="width:6px;height:6px;border-radius:50%;background:'+(j===i?'#C9A962':'rgba(201,169,98,.32)')+';display:inline-block;transition:background .2s;"></i>';}).join(''):'';
   }
@@ -750,7 +751,7 @@ function _buildAdditionalDriversHtml(bk, showSigs){
     if(showSigs){
       sigCell = '<td style="padding:6px 0;font-size:11px;vertical-align:bottom;width:180px">'+
         (d.sig&&d.sig.startsWith('data:image/')
-          ? '<img src="'+d.sig+'" style="max-height:46px;max-width:160px;display:block;margin-bottom:2px"><div style="font-size:9px;color:#888;border-top:1px solid #999;padding-top:2px">'+esc(d.name||'')+(d.sigDate?' \u00B7 '+esc(d.sigDate):'')+'</div>'
+          ? '<img src="'+esc(d.sig)+'" style="max-height:46px;max-width:160px;display:block;margin-bottom:2px"><div style="font-size:9px;color:#888;border-top:1px solid #999;padding-top:2px">'+esc(d.name||'')+(d.sigDate?' \u00B7 '+esc(d.sigDate):'')+'</div>'
           : '<div style="border-bottom:1.5px solid #888;height:46px;margin-bottom:2px"></div><div style="font-size:9px;color:#888;padding-top:2px">Printed Name: '+esc(d.name||'')+'</div>')+
         '</td>';
     }
@@ -1081,15 +1082,15 @@ function _smFillContractTmpl(bk, data, drvIdx, readOnly){
     .replace(/\{\{additional_drivers\}\}/gi, _sr(_buildAdditionalDriversHtml(bk, true)))
     .replace(/\{\{owner_signature\}\}/gi,
       (data.owner_signature&&data.owner_signature.startsWith('data:image/'))
-        ? '<img src="'+data.owner_signature+'" style="max-height:80px;max-width:300px;display:block">'
+        ? '<img src="'+esc(data.owner_signature)+'" style="max-height:80px;max-width:300px;display:block">'
         : '<span style="color:#aaa;font-style:italic;font-size:11px">not yet signed</span>')
     .replace(/\{\{customer_signature\}\}/gi,
       readOnly
-        ? ((bk.customerSig&&bk.customerSig.startsWith('data:image/')) ? '<img src="'+bk.customerSig+'" style="max-height:80px;max-width:300px;display:block">' : '_______________________________')
+        ? ((bk.customerSig&&bk.customerSig.startsWith('data:image/')) ? '<img src="'+esc(bk.customerSig)+'" style="max-height:80px;max-width:300px;display:block">' : '_______________________________')
         : ((drvIdx === null)
             ? '<span id="sigPH" style="display:inline-block;min-width:200px;border-bottom:2px dashed #aaa;height:60px"></span>'
             : (bk.customerSig&&bk.customerSig.startsWith('data:image/')
-                ? '<img src="'+bk.customerSig+'" style="max-height:80px;max-width:300px;display:block">'
+                ? '<img src="'+esc(bk.customerSig)+'" style="max-height:80px;max-width:300px;display:block">'
                 : '_______________________________')))
     .replace(/\{\{customer_signed_date\}\}/gi,
       readOnly
@@ -1328,13 +1329,13 @@ function _initSigningMode(bookingId, driverIdx, fromPortal){
       .replace(/\{\{additional_drivers\}\}/gi, _sr(_buildAdditionalDriversHtml(bk, true)))
       .replace(/\{\{owner_signature\}\}/gi,
         (data.owner_signature&&data.owner_signature.startsWith('data:image/'))
-          ? '<img src="'+data.owner_signature+'" style="max-height:80px;max-width:300px;display:block">'
+          ? '<img src="'+esc(data.owner_signature)+'" style="max-height:80px;max-width:300px;display:block">'
           : '<span style="color:#aaa;font-style:italic;font-size:11px">not yet signed</span>')
       .replace(/\{\{customer_signature\}\}/gi,
         (_smDriverIdx === null)
           ? '<span id="sigPH" style="display:inline-block;min-width:200px;border-bottom:2px dashed #aaa;height:60px"></span>'
           : (bk.customerSig&&bk.customerSig.startsWith('data:image/')
-              ? '<img src="'+bk.customerSig+'" style="max-height:80px;max-width:300px;display:block">'
+              ? '<img src="'+esc(bk.customerSig)+'" style="max-height:80px;max-width:300px;display:block">'
               : '_______________________________'))
       .replace(/\{\{customer_signed_date\}\}/gi,
         (_smDriverIdx === null)
@@ -1447,7 +1448,7 @@ function _buildExtAmendmentHtml(bk, extIdx, opts){
   var unit=(ext.extensionUnit==='hours')?('hour'+(Number(ext.extensionDays)!==1?'s':'')):('day'+(Number(ext.extensionDays)!==1?'s':''));
   var _own=(typeof opts.owner_signature==='string')?opts.owner_signature:'';
   var ownerSig=(_isSigDataUri(_own))
-    ? '<img src="'+_own+'" style="max-height:72px;max-width:260px;display:block;object-fit:contain;'+ownerInk+'">'
+    ? '<img src="'+esc(_own)+'" style="max-height:72px;max-width:260px;display:block;object-fit:contain;'+ownerInk+'">'
     : '<span style="font-family:\'Brush Script MT\',\'Segoe Script\',\'Snell Roundhand\',cursive;font-size:30px;color:'+tx+';line-height:1">Jalen Nguyen</span>';
   var sigBoxCss='border-bottom:1.5px solid '+sigBd+';min-height:80px;margin-bottom:4px;display:flex;align-items:flex-end;padding-bottom:2px';
   var padSpan='<span id="sigPH" style="display:inline-block;min-width:200px;border-bottom:2px dashed '+(dark?'#888':'#aaa')+';height:60px"></span>';
@@ -1459,13 +1460,13 @@ function _buildExtAmendmentHtml(bk, extIdx, opts){
     : '<span style="display:inline-block;background:'+(dark?'rgba(212,160,23,.15)':'#fff7e6')+';color:'+(dark?'#e0b34d':'#9a6a00')+';border:1px solid #d4a017;border-radius:20px;padding:2px 12px;font-size:11px;font-weight:700">Awaiting signatures \u2014 '+sc+' of '+tot+' signed</span>';
   var primTarget=signMode&&(opts.targetDriverIdx===null||opts.targetDriverIdx===undefined);
   var primInner=primTarget?padSpan
-    :(_isSigDataUri(ext.sig)&&ext.signed?'<img src="'+ext.sig+'" style="max-height:72px;max-width:260px;display:block;object-fit:contain;'+sigInk+'">':'<span style="color:'+mut+';font-size:11px;font-style:italic">pending signature</span>');
+    :(_isSigDataUri(ext.sig)&&ext.signed?'<img src="'+esc(ext.sig)+'" style="max-height:72px;max-width:260px;display:block;object-fit:contain;'+sigInk+'">':'<span style="color:'+mut+';font-size:11px;font-style:italic">pending signature</span>');
   var primDate=primTarget?'Date: <span id="sigDatePH">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>'
     :((ext.signed&&_isSigDataUri(ext.sig))?('Signed '+esc(ext.sigDate||'')):'<span style="color:'+mut+';font-style:italic">Pending signature</span>');
   var drvBoxes=drvList.map(function(d,i){
     var dTarget=signMode&&opts.targetDriverIdx!=null&&Number(opts.targetDriverIdx)===i;   // !=null so a primary-signer (null) doesn't match driver index 0
     var ds=(ext.driverSigs&&ext.driverSigs[i])||null, dOk=_isSigDataUri(ds&&ds.sig);
-    var inner=dTarget?padSpan:(dOk?'<img src="'+ds.sig+'" style="max-height:72px;max-width:240px;display:block;object-fit:contain;'+sigInk+'">':'<span style="color:'+mut+';font-size:11px;font-style:italic">pending signature</span>');
+    var inner=dTarget?padSpan:(dOk?'<img src="'+esc(ds.sig)+'" style="max-height:72px;max-width:240px;display:block;object-fit:contain;'+sigInk+'">':'<span style="color:'+mut+';font-size:11px;font-style:italic">pending signature</span>');
     var dt=dTarget?'Date: <span id="sigDatePH">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>':(dOk?('Signed '+esc(ds.sigDate||'')):'<span style="color:'+mut+';font-style:italic">Pending signature</span>');
     return '<div><div style="'+sigBoxCss+'">'+inner+'</div>'+
       '<div style="font-size:11px;font-weight:700;color:'+tx+'">'+esc(d.name||'')+'</div>'+
@@ -1604,7 +1605,7 @@ function _initExtensionSigningMode(bookingId, extId, driverIdx, fromPortal){
     // Owner signature ALWAYS appears: the uploaded image if on file, else a typed cursive signature.
     var _ownSig = (typeof data.owner_signature==='string') ? data.owner_signature : '';   // tolerate a non-string owner sig (object/number) -> typed cursive fallback
     var ownerSig = (_ownSig&&_ownSig.startsWith('data:image/'))
-      ? '<img src="'+_ownSig+'" style="max-height:72px;max-width:260px;display:block;object-fit:contain;filter:brightness(0)">'
+      ? '<img src="'+esc(_ownSig)+'" style="max-height:72px;max-width:260px;display:block;object-fit:contain;filter:brightness(0)">'
       : '<span style="font-family:\'Brush Script MT\',\'Segoe Script\',\'Snell Roundhand\',cursive;font-size:30px;color:#111;line-height:1">Jalen Nguyen</span>';
 
     var prevExtRows = '';
@@ -1907,7 +1908,7 @@ function _smSubmitSig(bookingId, driverIdx){
             '<div style="color:rgba(255,255,255,.6);font-size:15px;margin-bottom:20px">Thank you, '+esc(_signerName)+'! Your contract has been signed and recorded.</div>'+
             '<div style="background:rgba(255,255,255,.05);border-radius:10px;padding:16px;display:inline-block;text-align:left;min-width:220px">'+
             '<div style="font-size:12px;font-weight:700;color:rgba(255,255,255,.5);text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px">Your Signature</div>'+
-            '<img src="'+sig+'" style="max-height:60px;max-width:240px;display:block;background:#fff;padding:6px;border-radius:6px">'+
+            '<img src="'+esc(sig)+'" style="max-height:60px;max-width:240px;display:block;background:#fff;padding:6px;border-radius:6px">'+
             '<div style="font-size:11px;color:rgba(255,255,255,.3);margin-top:6px">Signed '+sigDate+'</div></div>'+
             '<div style="margin-top:24px;font-size:13px;color:rgba(255,255,255,.55)">Questions? Call <a href="tel:2142072481" style="color:#C9A962">(214) 207-2481</a></div>'+
             _portalBtn+
@@ -1971,7 +1972,7 @@ function _smSubmitExtSig(bookingId, extId, driverIdx){
             '<div style="color:rgba(255,255,255,.6);font-size:15px;margin-bottom:20px">Thank you, '+esc(name)+'! Extension #'+extNum+' has been signed and recorded.</div>'+
             '<div style="background:rgba(255,255,255,.05);border-radius:10px;padding:16px;display:inline-block;text-align:left;min-width:220px">'+
             '<div style="font-size:12px;font-weight:700;color:rgba(255,255,255,.5);text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px">Your Signature</div>'+
-            '<img src="'+sig+'" style="max-height:60px;max-width:240px;display:block;background:#fff;padding:6px;border-radius:6px">'+
+            '<img src="'+esc(sig)+'" style="max-height:60px;max-width:240px;display:block;background:#fff;padding:6px;border-radius:6px">'+
             '<div style="font-size:11px;color:rgba(255,255,255,.3);margin-top:6px">Signed '+sigDate+'</div></div>'+
             '<div style="margin-top:24px;font-size:13px;color:rgba(255,255,255,.55)">Questions? Call <a href="tel:2142072481" style="color:#C9A962">(214) 207-2481</a></div>'+
             _portalBtn+
@@ -2023,7 +2024,7 @@ function _initAmendmentSigningMode(bookingId, swapId, fromPortal){
     window._smData = data;
     var _ownSig = (typeof data.owner_signature==='string') ? data.owner_signature : '';
     var ownerSig = (_ownSig&&_ownSig.startsWith('data:image/'))
-      ? '<img src="'+_ownSig+'" style="max-height:58px;max-width:220px;display:block;object-fit:contain;filter:brightness(0)">'
+      ? '<img src="'+esc(_ownSig)+'" style="max-height:58px;max-width:220px;display:block;object-fit:contain;filter:brightness(0)">'
       : '<span style="font-family:\'Brush Script MT\',\'Segoe Script\',cursive;font-size:26px;color:#111">Jalen Nguyen</span>';
     var isSlingWaiver = (bk.vehicle==='Polaris Slingshot' && bk.type==='hourly');
     var docName = isSlingWaiver ? 'Liability Waiver' : 'Rental Agreement';
@@ -2082,7 +2083,7 @@ function _smSubmitAmendmentSig(bookingId, swapId){
           '<div style="color:rgba(255,255,255,.6);font-size:15px;margin-bottom:20px">Thank you'+(bkName?(', '+esc(bkName)):'')+'! The vehicle substitution has been signed and recorded.</div>'+
           '<div style="background:rgba(255,255,255,.05);border-radius:10px;padding:16px;display:inline-block;text-align:left;min-width:220px">'+
           '<div style="font-size:12px;font-weight:700;color:rgba(255,255,255,.5);text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px">Your Signature</div>'+
-          '<img src="'+sig+'" style="max-height:60px;max-width:240px;display:block;background:#fff;padding:6px;border-radius:6px">'+
+          '<img src="'+esc(sig)+'" style="max-height:60px;max-width:240px;display:block;background:#fff;padding:6px;border-radius:6px">'+
           '<div style="font-size:11px;color:rgba(255,255,255,.3);margin-top:6px">Signed '+sigDate+'</div></div>'+
           '<div style="margin-top:24px;font-size:13px;color:rgba(255,255,255,.55)">Questions? Call <a href="tel:2142072481" style="color:#C9A962">(214) 207-2481</a></div>'+
           _portalBtn+
@@ -2687,8 +2688,8 @@ function showCondition(booking){
     const ownerVids = ((type==='pre'?booking.checkInVideos:booking.checkOutVideos)||[]).filter(Boolean);
     const custVids  = ((type==='pre'?booking.customerPreTripVideos:booking.customerPostTripVideos)||[]).filter(Boolean);
     let html = `<div><div class="condition-col-label">${label}</div><div class="photo-grid">`;
-    ownerArr.forEach(src=>{ html += `<div style="display:flex;flex-direction:column;align-items:center;gap:2px"><img class="photo-thumb" src="${src}" onclick="openPhotoModal('${src}')" title="Uploaded by Prestige Black"></div>`; });
-    custArr.forEach(p=>{ const _t=p.at?_fmtMediaTs(p.at):''; html += `<div style="display:flex;flex-direction:column;align-items:center;gap:2px"><img class="photo-thumb" src="${p.src}" onclick="openPhotoModal('${p.src}')" title="Your photo">${_t?`<div style="font-size:8px;color:var(--text-muted);text-align:center;line-height:1.1;max-width:64px">${_t}</div>`:''}</div>`; });
+    ownerArr.forEach(src=>{ html += `<div style="display:flex;flex-direction:column;align-items:center;gap:2px"><img class="photo-thumb" src="${esc(src)}" onclick="openPhotoModal(this.src)" title="Uploaded by Prestige Black"></div>`; });
+    custArr.forEach(p=>{ const _t=p.at?_fmtMediaTs(p.at):''; html += `<div style="display:flex;flex-direction:column;align-items:center;gap:2px"><img class="photo-thumb" src="${esc(p.src)}" onclick="openPhotoModal(this.src)" title="Your photo">${_t?`<div style="font-size:8px;color:var(--text-muted);text-align:center;line-height:1.1;max-width:64px">${_t}</div>`:''}</div>`; });
     html += '</div>';
     if(ownerVids.length || custVids.length){
       html += '<div style="display:flex;flex-direction:column;gap:5px;margin-top:6px">';
@@ -2904,6 +2905,7 @@ async function addUnlimited(bookingId){
       return;
     }
     await loadPortalData();
+    delete _payTicks['bal_'+bookingId];   // the balance just changed: agree again
     renderBookings();
     if(btn){ btn.disabled=false; btn.textContent='Add Double Miles \u2192'; }
     toast('Double miles added \u2014 $'+(Number(d.fee)||0).toFixed(2)+' added to your balance.','success');
@@ -2939,6 +2941,24 @@ function _slingAmendNote(b){
     return ' Amendment: '+added+' additional hour'+(added===1?'':'s')+' added after signing'+when+' — rental period updated to '+total+' hour'+(total===1?'':'s')+' (originally '+orig+'); included mileage updated accordingly.';
   }catch(e){ return ''; }
 }
+// Agreement box for payments made after the booking: balance, payment requests (extensions, extra charges), added
+// hours, full-day upgrade, trip add-ons. One box per pay button (key). Tapping pay without the tick points at the
+// box and stops. With the tick, the exact text and policy version are sent with that payment. A tick is kept if the
+// cards re-draw while the page is open, and always starts empty on a fresh page.
+var _payTicks={};
+function payAgreeBox(key){
+  var a=' target="_blank" rel="noopener" style="color:var(--gold);text-decoration:underline;"';
+  return '<label id="paw_'+key+'" style="display:flex;align-items:flex-start;gap:9px;margin:10px 0;padding:10px 12px;background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:10px;cursor:pointer;font-size:12px;line-height:1.5;color:rgba(255,255,255,.7);text-align:left;">'+
+    '<input type="checkbox" id="pab_'+key+'" onchange="_payTicks[\''+key+'\']=this.checked;payAgreeMark(\''+key+'\',false)"'+(_payTicks[key]?' checked':'')+' style="margin-top:2px;flex:none;width:18px;height:18px;accent-color:#C9A962;cursor:pointer;">'+
+    '<span id="pat_'+key+'">I agree to the <a href="https://prestigeblackrentals.com/policies/terms-of-service"'+a+'>Terms of Service</a> and the <a href="https://prestigeblackrentals.com/policies/refund-policy"'+a+'>Cancellation &amp; No-Refund Policy</a>, and I authorize this payment.</span></label>';
+}
+function payAgreeMark(key,on){ var w=document.getElementById('paw_'+key); if(w) w.style.borderColor=on?'#f87171':'var(--border)'; }
+function payAgreed(key){
+  var ck=document.getElementById('pab_'+key);
+  if(ck && !ck.checked){ payAgreeMark(key,true); ck.focus(); toast('Please tick the box to agree before paying.','error'); return null; }
+  var t=document.getElementById('pat_'+key);
+  return { agreed:!!ck, termsVersion:PB_TERMS_VERSION, shownText:(t?(t.textContent||''):'').replace(/\s+/g,' ').trim(), channel:'portal-payment' };
+}
 function showSlingshotExtend(b){
   if(!_slingExtendOn() || !b || b.vehicle!=='Polaris Slingshot' || b.type!=='hourly') return '';
   var s=(b.status||'').toLowerCase(); if(['cancelled','completed','voided'].indexOf(s)!==-1) return '';
@@ -2960,6 +2980,7 @@ function showSlingshotExtend(b){
       '</div>'+
       '<div id="slAddInfo_'+bid+'" style="font-size:11px;color:rgba(255,255,255,.5);text-align:center;margin-top:8px;min-height:16px;"></div>'+
       '<input type="hidden" id="slAddVal_'+bid+'" value="0" data-max="'+maxAdd+'" data-booked="'+booked+'">'+
+      payAgreeBox('slh_'+bid)+
       '<button onclick="slingAddHours(\''+bid+'\')" id="slAddBtn_'+bid+'" disabled style="width:100%;margin-top:10px;padding:12px;background:linear-gradient(135deg,#1f9d57,#15803d);color:#fff;border:none;border-radius:10px;font-weight:800;font-size:14px;cursor:pointer;opacity:.5;letter-spacing:.02em;">Select hours to add</button>';
   } else {
     addBlock='<div style="font-size:12px;color:rgba(255,255,255,.6);line-height:1.5;">⏱ You’re at the '+MAXTOTAL+'-hour tier. For more time, upgrade to a full day below — or call <a href="tel:2142072481" style="color:#7ee0a0;">(214) 207-2481</a>.</div>';
@@ -2970,6 +2991,7 @@ function showSlingshotExtend(b){
     '<div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);">'+
       '<div style="font-size:13px;font-weight:800;color:#C9A962;margin-bottom:3px;">⭐ Upgrade to a Full Day</div>'+
       '<div style="font-size:11px;color:rgba(255,255,255,.55);line-height:1.5;margin-bottom:10px;">Keep the car when your hours are up — the instant your hourly time ends you roll straight into a <strong>full-day rental</strong>, 200 miles included. $'+upRate+' day rate + $'+upDep+' refundable deposit. It’s added as a separate new trip with its own rental agreement to sign; your current hourly booking stays exactly as booked.</div>'+
+      payAgreeBox('slu_'+bid)+
       '<button onclick="slingUpgradeFullDay(\''+bid+'\')" id="slUpBtn_'+bid+'" style="width:100%;padding:12px;background:linear-gradient(135deg,#C9A962,#a8873f);color:#1a1205;border:none;border-radius:10px;font-weight:800;font-size:14px;cursor:pointer;letter-spacing:.02em;">Upgrade — $'+upTotal+' →</button>'+
       '<div style="font-size:10px;color:rgba(255,255,255,.4);margin-top:6px;text-align:center;">+5% processing +8.25% TX tax at checkout.</div>'+
     '</div>';
@@ -3000,9 +3022,10 @@ function _slingAddStep(bid,delta){
 async function slingAddHours(bid){
   var h=document.getElementById('slAddVal_'+bid); var add=h?Math.max(0,Math.round(Number(h.value)||0)):0;
   if(add<=0){ toast('Choose how many hours to add first.','error'); return; }
+  var consent=payAgreed('slh_'+bid); if(!consent) return;
   var btn=document.getElementById('slAddBtn_'+bid); if(btn){ btn.disabled=true; btn.textContent='Loading…'; }
   try{
-    var r=await fetch(`${WORKER}/portal/add-hours`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:state.email,token:state.token,bookingId:bid,addHours:add})});
+    var r=await fetch(`${WORKER}/portal/add-hours`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:state.email,token:state.token,bookingId:bid,addHours:add,consent:consent})});
     var d=await r.json();
     if(r.status===401){ _portalSessionExpired(); return; }
     if(!r.ok||!d.url){ toast(d.error||'Unable to open payment. Call (214) 207-2481.','error'); _slingAddStep(bid,0); return; }
@@ -3010,9 +3033,10 @@ async function slingAddHours(bid){
   }catch(e){ toast('Network error. Please try again.','error'); _slingAddStep(bid,0); }
 }
 async function slingUpgradeFullDay(bid){
+  var consent=payAgreed('slu_'+bid); if(!consent) return;
   var btn=document.getElementById('slUpBtn_'+bid); if(btn){ btn.disabled=true; btn.textContent='Loading…'; }
   try{
-    var r=await fetch(`${WORKER}/portal/upgrade-full-day`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:state.email,token:state.token,bookingId:bid})});
+    var r=await fetch(`${WORKER}/portal/upgrade-full-day`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:state.email,token:state.token,bookingId:bid,consent:consent})});
     var d=await r.json();
     if(r.status===401){ _portalSessionExpired(); return; }
     if(!r.ok||!d.url){ toast(d.error||'Unable to open payment. Call (214) 207-2481.','error'); if(btn){ btn.disabled=false; btn.textContent='Upgrade — $550 →'; } return; }
@@ -3043,6 +3067,7 @@ function showPayBalance(b){
       <div style="font-size:10px;color:rgba(255,255,255,.55);margin-bottom:10px;">
         Total charged: $${total.toFixed(2)} &nbsp;\u00B7&nbsp; includes 5% processing fee + 8.25% TX tax
       </div>
+      ${payAgreeBox('bal_'+b.id)}
       <button onclick="payBalance('${b.id}')" id="payBtn_${b.id}"
         style="width:100%;padding:11px;background:linear-gradient(135deg,#635bff,#4338ca);color:#fff;border:none;border-radius:10px;font-weight:700;font-size:14px;cursor:pointer;letter-spacing:.02em;">
         Pay $${total.toFixed(2)} by Card \u2192
@@ -3053,12 +3078,13 @@ function showPayBalance(b){
 }
 
 async function payBalance(bookingId){
+  const consent = payAgreed('bal_'+bookingId); if(!consent) return;
   const btn = document.getElementById('payBtn_'+bookingId);
   if(btn){ btn.disabled=true; btn.textContent='Loading\u2026'; }
   try{
     const r = await fetch(`${WORKER}/portal/pay-balance`,{
       method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({ email:state.email, token:state.token, bookingId })
+      body: JSON.stringify({ email:state.email, token:state.token, bookingId, consent })
     });
     const d = await r.json();
     if(r.status===401){ _portalSessionExpired(); return; }
@@ -3075,12 +3101,13 @@ async function payBalance(bookingId){
 }
 
 async function payBalanceCrypto(bookingId){
+  const consent = payAgreed('bal_'+bookingId); if(!consent) return;
   const btn = document.getElementById('payCryptoBtn_'+bookingId);
   if(btn){ btn.disabled=true; btn.textContent='Loading...'; }
   try{
     const r = await fetch(`${WORKER}/portal/pay-balance-crypto`,{
       method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({ email:state.email, token:state.token, bookingId })
+      body: JSON.stringify({ email:state.email, token:state.token, bookingId, consent })
     });
     const d = await r.json();
     if(r.status===401){ _portalSessionExpired(); return; }
@@ -3133,6 +3160,7 @@ function showPendingCharges(b){
         <div style="font-size:10px;color:rgba(255,255,255,.55);margin-bottom:10px;">
           Total charged: $${total.toFixed(2)} &nbsp;\u00B7&nbsp; includes 5% processing fee + 8.25% TX tax
         </div>
+        ${payAgreeBox('chg_'+c.id)}
         <button onclick="payCharge('${b.id}','${c.id}')" id="chargeBtn_${c.id}"
           style="width:100%;padding:11px;background:linear-gradient(135deg,#635bff,#4338ca);color:#fff;border:none;border-radius:10px;font-weight:700;font-size:14px;cursor:pointer;letter-spacing:.02em;">
           Pay $${total.toFixed(2)} by Card \u2192
@@ -3143,12 +3171,13 @@ function showPendingCharges(b){
 }
 
 async function payCharge(bookingId, chargeId){
+  const consent = payAgreed('chg_'+chargeId); if(!consent) return;
   const btn = document.getElementById('chargeBtn_'+chargeId);
   if(btn){ btn.disabled=true; btn.textContent='Loading\u2026'; }
   try{
     const r = await fetch(`${WORKER}/portal/pay-charge`,{
       method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({ email:state.email, token:state.token, bookingId, chargeId })
+      body: JSON.stringify({ email:state.email, token:state.token, bookingId, chargeId, consent })
     });
     const d = await r.json();
     if(r.status===401){ _portalSessionExpired(); return; }
@@ -3249,7 +3278,7 @@ function _chFmtCountdown(ms){
 // -- Enhance Your Trip: ONE card, ONE pay button covering add-time hours + extras --
 function showChauffeurEnhance(b){
   if(!_chPortalOn() || !b || b.type!=='chauffeur') return '';
-  var s=(b.status||'').toLowerCase(); if(['cancelled','completed'].indexOf(s)!==-1) return '';
+  var s=(b.status||'').toLowerCase(); if(['cancelled','completed','voided'].indexOf(s)!==-1) return '';
   var bid=b.id, booked=_chBookedHrs(b), maxAdd=12-booked, rate=_chHourlyRate(b), startMs=_chStartMs(b);
   var canTime = maxAdd>=1 && rate>0;
   var cutoff = startMs ? startMs-5*3600000 : 0;
@@ -3300,9 +3329,10 @@ function showChauffeurEnhance(b){
       '<div style="font-size:12px;color:rgba(255,255,255,.6);">Total <span style="font-size:10px;">(+5% fee +8.25% tax at checkout)</span></div>'+
       '<div id="chEnhTotal_'+bid+'" style="font-size:18px;font-weight:800;color:#fff;">$0</div>'+
     '</div>'+
+    payAgreeBox('che_'+bid)+
     '<button onclick="chauffeurEnhance(\''+bid+'\')" id="chPayBtn_'+bid+'" disabled style="width:100%;margin-top:8px;padding:12px;background:linear-gradient(135deg,#635bff,#4338ca);color:#fff;border:none;border-radius:10px;font-weight:800;font-size:14px;cursor:pointer;opacity:.5;letter-spacing:.02em;">Select an enhancement</button>';
 
-  var promoBlock = _chPromoOn() ? ('<div id="chPromoWrap_'+bid+'" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);">'+_chPromoRowHtml(bid)+'</div>') : '';
+  var promoBlock = '';   // no promo codes on add-ons: the server charges full price, so showing a discount here was wrong
 
   return '<div style="margin-top:12px;border-top:1px solid var(--border);padding-top:12px;">'+
     '<div id="chEnhBox_'+bid+'" style="background:rgba(124,196,255,.05);border:1px solid rgba(124,196,255,.22);border-radius:12px;padding:14px 16px;">'+
@@ -3352,10 +3382,11 @@ async function chauffeurEnhance(bid){
   var add=rng?Math.max(0,Math.round(Number(rng.value)||0)):0;
   var sel=[]; document.querySelectorAll('.chxck_'+bid).forEach(function(ck){ if(ck.checked){ var id=ck.getAttribute('data-id'); var q=1; var qi=document.querySelector('.chxqty_'+bid+'[data-id="'+id+'"]'); if(qi){ q=Math.max(1,Math.min(12,Math.round(Number(qi.value)||1))); } sel.push({id:id,qty:q}); } });
   if(add<=0 && !sel.length){ toast('Select added time or an extra first.','error'); return; }
+  var consent=payAgreed('che_'+bid); if(!consent) return;   // sent as 'tick', not 'consent': an older server would save it over the original booking's own agreement
   var btn=document.getElementById('chPayBtn_'+bid); if(btn){ btn.disabled=true; btn.textContent='Loading\u2026'; }
   try{
     var pc=(_chPromoApplied[bid]&&_chPromoApplied[bid].code)||'';
-    var r=await fetch(`${WORKER}/portal/self-checkout`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:state.email,token:state.token,bookingId:bid,kind:'combo',hours:add,selection:sel,promoCode:pc})});
+    var r=await fetch(`${WORKER}/portal/self-checkout`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:state.email,token:state.token,bookingId:bid,kind:'combo',hours:add,selection:sel,promoCode:pc,tick:consent})});
     var d=await r.json();
     if(r.status===401){ _portalSessionExpired(); return; }
     if(!r.ok||!d.url){
@@ -3445,6 +3476,13 @@ function renderBookings(){
   }).join('');
   _chStartCountdowns();
 }
+// Coming back from the card page with the browser's Back button restores this page as it was left, pay button greyed
+// out. Draw the cards again so it works, then refresh, so something that was just paid is not offered again.
+window.addEventListener('pageshow',function(e){
+  if(!e.persisted || !state.token) return;
+  renderBookings();
+  loadPortalData().then(function(r){ if(r===true) renderBookings(); });
+});
 
 function _buildPaymentHistory(b){
   const rows = [];
@@ -3605,7 +3643,7 @@ function renderFleet(){
     const milesLine = miles ? `<div style="font-size:11px;color:var(--text-muted);margin-top:2px">${miles.miles} mi/day \u00B7 $${miles.overage}/mi overage</div>` : '';
     const rate = v.type==='chauffeur' ? `$${v.rate}/hr` : `$${v.rate}/day`;
     const imgHtml = v.img
-      ? `<div style="width:100%;aspect-ratio:16/10;border-radius:10px;overflow:hidden;margin-bottom:10px;background:#111;"><img src="${v.img}" alt="${esc(name)}" loading="lazy" style="width:100%;height:100%;object-fit:cover;display:block;"></div>`
+      ? `<div style="width:100%;aspect-ratio:16/10;border-radius:10px;overflow:hidden;margin-bottom:10px;background:#111;"><img src="${esc(v.img)}" alt="${esc(name)}" loading="lazy" style="width:100%;height:100%;object-fit:cover;display:block;"></div>`
       : `<div style="width:100%;aspect-ratio:16/10;border-radius:10px;margin-bottom:10px;background:linear-gradient(135deg,rgba(201,169,98,.18),rgba(0,0,0,.6));"></div>`;
     const avail = _fleetAvail[name]; // null=checking, object={available,freeDate?,freeTime?}
     const pickup     = document.getElementById('fleet-pickup')?.value || '';
@@ -3664,6 +3702,7 @@ function renderFleet(){
 
 var _nbVehicle = '';
 var _nbBookingId = '';
+var _nbRevenue = 0;   // the server's price for the booking just submitted
 
 // Reverse SSO: open the ride app with this portal client already signed in.
 // Mint a rider session server-side, drop it into the shared same-origin
@@ -3723,7 +3762,7 @@ function _consumeRidePrefill(){
 
 function _fleetBook(vehicleName){
   _nbVehicle = vehicleName;
-  _nbBookingId = '';
+  _nbBookingId = ''; _nbRevenue = 0;
   const rates = VEHICLE_RATES[vehicleName]||{};
   document.getElementById('nb-vehicle-display').textContent = vehicleName + (rates.desc ? ' \u2014 ' + rates.desc : '');
   // Pre-fill name and address from profile
@@ -3786,14 +3825,15 @@ function nbUpdatePrice(){
     const ms = new Date(dropoff) - new Date(pickup);
     days = Math.max(1, Math.round(ms / 86400000));
   }
-  const ratePerDay = rates.rate || 0;
-  const base = ratePerDay * days;
+  const _srv = (_nbBookingId && _nbRevenue > 0) ? _nbRevenue : 0;   // after Continue: the server's price, which is what the card is charged
+  const base = _srv || ((rates.rate || 0) * days);
+  const ratePerDay = _srv ? Math.round(_srv / days * 100) / 100 : (rates.rate || 0);
   const miles = VEHICLE_MILEAGE[vehicle];
   const totalMiles = miles ? miles.miles * days : null;
   const dlTax = Math.round(100 * 0.0825 * 100)/100;
   const dlTotal = (100 + dlTax).toFixed(2);
   const fee = Math.round(base * 0.05 * 100)/100;
-  const tax = Math.round(base * 0.0825 * 100)/100;
+  const tax = Math.round((base + fee) * 0.0825 * 100)/100;   // the checkout taxes the processing fee too
   const fullTotal = (base + fee + tax).toFixed(2);
   const f = n => '$'+Number(n).toFixed(2);
   const unit = (type==='hourly'||type==='chauffeur') ? 'hr' : 'day';
@@ -3858,6 +3898,12 @@ async function nbNext(){
     });
     const d = await r.json();
     if(!r.ok){ errEl.textContent=d.error||'Could not submit booking'; errEl.style.display='block'; return; }
+    _nbRevenue = Number(d.revenue) || 0;
+    if(!(_nbRevenue > 0)){   // the server has no price for this car: never offer a payment for it
+      _nbBookingId = '';
+      errEl.textContent='Your request for the '+(_nbVehicle||'car')+' is saved, but this car cannot be paid for online yet. Call or text (214) 207-2481 and we will confirm your total and lock in your date.';
+      errEl.style.display='block'; return;
+    }
     _nbBookingId = d.bookingId;
     nbUpdatePrice();
     document.getElementById('nb-step1').style.display = 'none';
@@ -3875,13 +3921,15 @@ function nbBack(){
 async function nbZelle(){
   const errEl = document.getElementById('nb-error');
   errEl.style.display='none';
+  const _zck = document.getElementById('nb-consent');
+  if(!_zck || !_zck.checked){ errEl.textContent='Please check the box agreeing to the Terms of Service, Rental Agreement and Cancellation / No-Refund Policy before paying.'; errEl.style.display='block'; return; }
   const btn = document.getElementById('nb-btn-zelle');
   if(btn){ btn.disabled=true; btn.textContent='Loading\u2026'; }
   showLoading();
   try{
     const r = await fetch(`${WORKER}/portal/zelle-notify`,{
       method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({ token: state.token, bookingId: _nbBookingId })
+      body: JSON.stringify({ token: state.token, bookingId: _nbBookingId, consent: nbConsentPayload() })
     });
     const d = await r.json();
     if(!r.ok){ errEl.textContent=d.error||'Could not send notification'; errEl.style.display='block'; return; }
@@ -3927,7 +3975,7 @@ async function nbZelle(){
       (d.bookingId?`<div style="margin-top:8px;font-size:11px;color:rgba(255,255,255,.25)">Booking ref: ${d.bookingId}</div>`:'') +
       (smsHref?`<a href="${smsHref}" style="display:block;margin-top:14px;padding:12px;background:rgba(37,211,102,.12);border:1px solid rgba(37,211,102,.35);border-radius:10px;color:#25d366;font-weight:800;font-size:14px;text-align:center;text-decoration:none;">\uD83D\uDCF2 Text Owner to Notify</a>`:'');
   }catch(e){ errEl.textContent='Network error. Try again.'; errEl.style.display='block'; }
-  finally{ hideLoading(); if(btn){ btn.disabled=false; btn.textContent='Pay via Zelle'; } }
+  finally{ hideLoading(); if(btn){ btn.textContent='Pay via Zelle'; } nbConsentToggle(); }
 }
 
 // Clickwrap consent gate for the New Booking pay step: the $100 date-lock / pay-in-full / Zelle buttons
@@ -3964,7 +4012,7 @@ async function nbCheckout(type){
     if(!r.ok || !d.url){ errEl.textContent=d.error||'Could not start checkout'; errEl.style.display='block'; return; }
     window.location.href = d.url;
   }catch(e){ errEl.textContent='Network error. Try again.'; errEl.style.display='block'; }
-  finally{ hideLoading(); if(btn){ btn.disabled=false; } }
+  finally{ hideLoading(); nbConsentToggle(); }
 }
 
 function _persistSaved(){
@@ -4151,7 +4199,7 @@ function _renderTripModule(){
   const pMeta=((type==='pre'?bk.customerPreTripPhotoMeta:bk.customerPostTripPhotoMeta)||[]);
   arr.forEach((src,i)=>{
     const _pt=(pMeta[i]&&pMeta[i].at)?`<div style="font-size:8px;color:var(--text-muted);text-align:center;line-height:1.15;margin-top:2px">${_fmtMediaTs(pMeta[i].at)}</div>`:'';
-    g+=`<div style="position:relative"><img class="photo-thumb" src="${src}" style="width:100%;height:84px;object-fit:cover" onclick="openPhotoModal('${src}')">${locked?'':`<button onclick="deleteTripPhoto(${i})" title="Remove photo" style="position:absolute;top:-8px;right:-8px;width:30px;height:30px;border-radius:50%;background:#ef4444;color:#fff;border:2px solid var(--surface);font-size:14px;font-weight:800;cursor:pointer;line-height:1">\u2715</button>`}${_pt}</div>`;
+    g+=`<div style="position:relative"><img class="photo-thumb" src="${esc(src)}" style="width:100%;height:84px;object-fit:cover" onclick="openPhotoModal(this.src)">${locked?'':`<button onclick="deleteTripPhoto(${i})" title="Remove photo" style="position:absolute;top:-8px;right:-8px;width:30px;height:30px;border-radius:50%;background:#ef4444;color:#fff;border:2px solid var(--surface);font-size:14px;font-weight:800;cursor:pointer;line-height:1">\u2715</button>`}${_pt}</div>`;
   });
   // Offloaded by-id photos (customerPreTripPhotoIds/customerPostTripPhotoIds) -- read-only here, no remove
   // button: deleteTripPhoto() above only ever targets the legacy inline array by index, and has no id-based
@@ -4163,7 +4211,7 @@ function _renderTripModule(){
     byId.forEach(p=>{
       const _i=idArr.indexOf(p.id);
       const _pt=(_i>-1&&pMeta[_i]&&pMeta[_i].at)?`<div style="font-size:8px;color:var(--text-muted);text-align:center;line-height:1.15;margin-top:2px">${_fmtMediaTs(pMeta[_i].at)}</div>`:'';
-      g+=`<div style="position:relative"><img class="photo-thumb" src="${p.data}" style="width:100%;height:84px;object-fit:cover" onclick="openPhotoModal('${p.data}')">${_pt}</div>`;
+      g+=`<div style="position:relative"><img class="photo-thumb" src="${esc(p.data)}" style="width:100%;height:84px;object-fit:cover" onclick="openPhotoModal(this.src)">${_pt}</div>`;
     });
     if(!_ownerPhotos[bk.id]) setTimeout(()=>_loadOwnerPhotos(bk.id),0);
   }
