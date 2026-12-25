@@ -3546,17 +3546,22 @@ function _pbPortalReviewClicked(id){
 // --- Fleet -----------------------------------------------------------------
 var VEHICLE_RATES = {
   "Corvette":           { rate:450,  deposit:750,  type:'rental',    img:'https://prestigeblackrentals.com/cdn/shop/files/IMG_4934.jpg?v=1780329454&width=600',       desc:'2023 Chevrolet Corvette C8 \u00B7 White' },
-  "Corvette Z51":       { rate:450,  deposit:750,  type:'rental',    img:'https://prestigeblackrentals.com/cdn/shop/files/67E01466-6370-4766-9664-B3177F7A0BF3.png?v=1774231506&width=600', desc:'2023 Chevrolet Corvette C8 Z51 \u00B7 Black' },
-  "BMW M3":             { rate:450,  deposit:750,  type:'rental',    img:'https://prestigeblackrentals.com/cdn/shop/files/Sleek_BMW_M3_at_twilight.png?v=1772687164&width=600',            desc:'2026 BMW M3 Competition xDrive \u00B7 Black' },
-  "BMW i4":             { rate:185,  deposit:500,  type:'rental',    img:'https://prestigeblackrentals.com/cdn/shop/files/ChatGPT_Image_Mar_16_2026_10_29_04_PM.png?v=1773719350&width=600', desc:'2022 BMW i4 \u00B7 White' },
-  "Macan":              { rate:225,  deposit:500,  type:'rental',    img:'https://prestigeblackrentals.com/cdn/shop/files/Sleek_Porsche_Macan_at_twilight.png?v=1772687164&width=600',      desc:'2025 Porsche Macan \u00B7 Black' },
-  "Porsche Boxster S":  { rate:300,  deposit:500,  type:'rental',    img:'https://prestigeblackrentals.com/cdn/shop/files/IMG_7810.jpg?v=1778039085&width=600',        desc:'2013 Porsche Boxster S \u00B7 White' },
-  "C300":               { rate:200,  deposit:500,  type:'rental',    img:'https://prestigeblackrentals.com/cdn/shop/files/Mercedes-Benz_AMG_C300_at_twilight.png?v=1772687163&width=600',  desc:'2022 Mercedes-Benz C300 AMG \u00B7 Gray' },
+  "Corvette Z51":       { rate:450,  deposit:750,  type:'rental',    img:'https://prestigeblackrentals.com/cdn/shop/files/pb-corvette-z51-card.jpg?width=600', desc:'2023 Chevrolet Corvette C8 Z51 \u00B7 Black' },
+  "BMW M3":             { rate:450,  deposit:750,  type:'rental',    img:'https://prestigeblackrentals.com/cdn/shop/files/pb-bmw-m3-main.jpg?width=600',            desc:'2026 BMW M3 Competition xDrive \u00B7 Black' },
+  "BMW i4":             { rate:185,  deposit:500,  type:'rental',    img:'https://prestigeblackrentals.com/cdn/shop/files/pb-bmw-i4-main.jpg?width=600', desc:'2022 BMW i4 \u00B7 White' },
+  "Macan":              { rate:225,  deposit:500,  type:'rental',    img:'https://prestigeblackrentals.com/cdn/shop/files/pb-porsche-macan-card.jpg?width=600',      desc:'2025 Porsche Macan \u00B7 Black' },
+  "Porsche Boxster S":  { rate:225,  deposit:500,  type:'rental',    img:'https://prestigeblackrentals.com/cdn/shop/files/IMG_7810.jpg?v=1778039085&width=600',        desc:'2013 Porsche Boxster S \u00B7 White' },
+  "C300":               { rate:200,  deposit:500,  type:'rental',    img:'https://prestigeblackrentals.com/cdn/shop/files/pb-mercedes-c300-main.jpg?width=600',  desc:'2022 Mercedes-Benz C300 AMG \u00B7 Gray' },
   "Mercedes A220":      { rate:150,  deposit:500,  type:'rental',    img:'veh-a220.jpg',  desc:'2020 Mercedes-Benz A220 · White' },
   "Lambo Huracan":      { rate:1350, deposit:1000, type:'rental',    img:'https://prestigeblackrentals.com/cdn/shop/files/6E5F23BF-88AE-446E-BF29-516AECBB0BAD.png?v=1774231128&width=600', desc:'2015 Lamborghini Hurac\u00E1n \u00B7 Gray' },
   "Polaris Slingshot":  { rate:300,  deposit:250,  type:'rental',    img:'https://prestigeblackrentals.com/cdn/shop/files/IMG_8536.heic?v=1780329704&width=600',       desc:'2025 Polaris Slingshot SL' },
-  "Escalade Chauffeur": { rate:200,  deposit:0,    type:'chauffeur', img:'https://prestigeblackrentals.com/cdn/shop/files/IMG_5982.png?v=1779149140&width=600', desc:'Cadillac Escalade ESV \u00B7 Black \u2014 Per hour' },
 };
+// Owner 2026-12-25: "no escalade chauffeur atm only suburban". The Escalade is not offered in the portal right now
+// (catalog entries and Book buttons are skipped). Delete this function's body (return false) to offer it again.
+function _pbHiddenVeh(name){ return /escalade/i.test(String(name||'')); }
+// Retired AI renders (owner: "Strip ALL AI everywhere"). If the fleet catalog still carries one of these for a car,
+// keep the real photo set above instead.
+var _PB_AI_PHOTOS = /Sleek_BMW_M3_at_twilight|ChatGPT_Image_Mar_16_2026_10_29_04_PM|67E01466-6370-4766-9664-B3177F7A0BF3|Sleek_Corvette_against_a_moody_backdrop|Sleek_Porsche_Macan_at_twilight|Mercedes-Benz_AMG_C300_at_twilight|ChatGPT_Image_Mar_27_2026_11_35_14_PM/i;
 
 /* availability map keyed by vehicle name: true=available, false=booked, null=unknown */
 var _fleetAvail = {};
@@ -3606,6 +3611,8 @@ function _loadFleetCatalog(force){
     if(!list.length) return;
     list.forEach(function(v){
       var name=v.name; if(!name) return;
+      if(_pbHiddenVeh(name)) return;   // not offered right now (see _pbHiddenVeh)
+      if(v.type==='chauffeur' && !(Number(v.rate)>0) && !VEHICLE_RATES[name]) return;   // a chauffeur car with no hourly price can't be booked online (the registry's "Suburban" duplicate; "Chevrolet Suburban" is the bookable one)
       var ex=VEHICLE_RATES[name];
       if(!ex){
         VEHICLE_RATES[name]={ type:(v.type==='chauffeur'?'chauffeur':'rental'),
@@ -3615,7 +3622,7 @@ function _loadFleetCatalog(force){
       } else {
         if(Number(v.rate)) ex.rate=Number(v.rate);
         if(Number(v.deposit)) ex.deposit=Number(v.deposit);
-        if(typeof v.img==='string' && v.img) ex.img=v.img;
+        if(typeof v.img==='string' && v.img && !(_PB_AI_PHOTOS.test(v.img) && ex.img && !_PB_AI_PHOTOS.test(ex.img))) ex.img=v.img;
       }
       if(Number(v.miles)||Number(v.overage)){
         var m=VEHICLE_MILEAGE[name]||{};
@@ -3761,6 +3768,7 @@ function _consumeRidePrefill(){
 }
 
 function _fleetBook(vehicleName){
+  if(_pbHiddenVeh(vehicleName)){ toast('The Cadillac Escalade is not available right now. For chauffeur service, book the Chevrolet Suburban.','error'); try{ switchTab('fleet'); }catch(e){} return; }
   _nbVehicle = vehicleName;
   _nbBookingId = ''; _nbRevenue = 0;
   const rates = VEHICLE_RATES[vehicleName]||{};
