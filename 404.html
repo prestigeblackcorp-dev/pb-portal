@@ -540,14 +540,18 @@
       <button class="btn" onclick="nbNext()">Continue to Payment</button>
     </div>
     <div id="nb-step2" style="display:none;">
+      <label id="nb-consent-wrap" style="display:flex;align-items:flex-start;gap:9px;margin-bottom:14px;padding:12px;background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:10px;cursor:pointer;font-size:12px;line-height:1.5;color:var(--text-muted);">
+        <input type="checkbox" id="nb-consent" onchange="nbConsentToggle()" style="margin-top:2px;flex:none;width:18px;height:18px;accent-color:#C9A962;cursor:pointer;">
+        <span id="nb-consent-text">I agree to the <a href="https://prestigeblackrentals.com/policies/terms-of-service" target="_blank" rel="noopener" style="color:var(--gold);text-decoration:underline;">Terms of Service</a>, the Rental Agreement &amp; Liability Waiver, and the <a href="https://prestigeblackrentals.com/policies/refund-policy" target="_blank" rel="noopener" style="color:var(--gold);text-decoration:underline;">Cancellation &amp; No-Refund Policy</a> &#8212; including that the $100 date-lock fee is non-refundable if I cancel, no-show, or do not complete verification. I may reschedule with at least 24 hours' notice and my date lock carries to the new dates.</span>
+      </label>
       <div style="font-size:13px;color:var(--text-muted);margin-bottom:12px;text-align:center;">How would you like to pay?</div>
-      <button onclick="nbCheckout('datelock')" id="nb-btn-datelock" style="width:100%;padding:14px;background:rgba(201,169,98,.12);border:1px solid rgba(201,169,98,.4);color:var(--gold);border-radius:12px;font-weight:800;font-size:15px;cursor:pointer;margin-bottom:10px;display:block;">
+      <button onclick="nbCheckout('datelock')" id="nb-btn-datelock" disabled style="width:100%;padding:14px;background:rgba(201,169,98,.12);border:1px solid rgba(201,169,98,.4);color:var(--gold);border-radius:12px;font-weight:800;font-size:15px;cursor:not-allowed;margin-bottom:10px;display:block;opacity:.45;">
         $100 Date Lock <span style="font-size:11px;font-weight:400;opacity:.7">+ 8.25% tax &#183; Secures your dates</span>
       </button>
-      <button onclick="nbCheckout('full')" id="nb-btn-full" style="width:100%;padding:14px;background:linear-gradient(135deg,#C9A962,#a8893e);color:#000;border:none;border-radius:12px;font-weight:800;font-size:15px;cursor:pointer;display:block;">
+      <button onclick="nbCheckout('full')" id="nb-btn-full" disabled style="width:100%;padding:14px;background:linear-gradient(135deg,#C9A962,#a8893e);color:#000;border:none;border-radius:12px;font-weight:800;font-size:15px;cursor:not-allowed;display:block;opacity:.45;">
         Pay in Full <span id="nb-full-total" style="font-size:11px;font-weight:400;">+ 5% fee + 8.25% tax</span>
       </button>
-      <button onclick="nbZelle()" id="nb-btn-zelle" style="width:100%;padding:14px;background:rgba(122,92,214,.12);border:1px solid rgba(122,92,214,.4);color:#a78bfa;border-radius:12px;font-weight:800;font-size:15px;cursor:pointer;margin-top:10px;display:block;">
+      <button onclick="nbZelle()" id="nb-btn-zelle" disabled style="width:100%;padding:14px;background:rgba(122,92,214,.12);border:1px solid rgba(122,92,214,.4);color:#a78bfa;border-radius:12px;font-weight:800;font-size:15px;cursor:not-allowed;margin-top:10px;display:block;opacity:.45;">
         Pay via Zelle <span style="font-size:11px;font-weight:400;opacity:.7">No card fees &#183; Instant notification</span>
       </button>
       <button onclick="nbBack()" style="width:100%;padding:10px;background:transparent;border:none;color:var(--text-muted);font-size:13px;cursor:pointer;margin-top:8px;">&#8592; Back</button>
@@ -3510,7 +3514,7 @@ var VEHICLE_RATES = {
   "Macan":              { rate:225,  deposit:500,  type:'rental',    img:'https://prestigeblackrentals.com/cdn/shop/files/Sleek_Porsche_Macan_at_twilight.png?v=1772687164&width=600',      desc:'2025 Porsche Macan \u00B7 Black' },
   "Porsche Boxster S":  { rate:300,  deposit:500,  type:'rental',    img:'https://prestigeblackrentals.com/cdn/shop/files/IMG_7810.jpg?v=1778039085&width=600',        desc:'2013 Porsche Boxster S \u00B7 White' },
   "C300":               { rate:200,  deposit:500,  type:'rental',    img:'https://prestigeblackrentals.com/cdn/shop/files/Mercedes-Benz_AMG_C300_at_twilight.png?v=1772687163&width=600',  desc:'2022 Mercedes-Benz C300 AMG \u00B7 Gray' },
-  "Mercedes A220":      { rate:175,  deposit:500,  type:'rental',    img:'veh-a220.jpg',  desc:'2020 Mercedes-Benz A220 · White' },
+  "Mercedes A220":      { rate:150,  deposit:500,  type:'rental',    img:'veh-a220.jpg',  desc:'2020 Mercedes-Benz A220 · White' },
   "Lambo Huracan":      { rate:1350, deposit:1000, type:'rental',    img:'https://prestigeblackrentals.com/cdn/shop/files/6E5F23BF-88AE-446E-BF29-516AECBB0BAD.png?v=1774231128&width=600', desc:'2015 Lamborghini Hurac\u00E1n \u00B7 Gray' },
   "Polaris Slingshot":  { rate:300,  deposit:250,  type:'rental',    img:'https://prestigeblackrentals.com/cdn/shop/files/IMG_8536.heic?v=1780329704&width=600',       desc:'2025 Polaris Slingshot SL' },
   "Escalade Chauffeur": { rate:200,  deposit:0,    type:'chauffeur', img:'https://prestigeblackrentals.com/cdn/shop/files/IMG_5982.png?v=1779149140&width=600', desc:'Cadillac Escalade ESV \u00B7 Black \u2014 Per hour' },
@@ -3858,6 +3862,7 @@ async function nbNext(){
     nbUpdatePrice();
     document.getElementById('nb-step1').style.display = 'none';
     document.getElementById('nb-step2').style.display = 'block';
+    var _cc=document.getElementById('nb-consent'); if(_cc){ _cc.checked=false; } nbConsentToggle(); // require a fresh, deliberate agree for each booking
   }catch(e){ errEl.textContent='Network error. Try again.'; errEl.style.display='block'; }
   finally{ hideLoading(); if(btn){ btn.disabled=false; btn.textContent='Continue to Payment'; } }
 }
@@ -3925,9 +3930,27 @@ async function nbZelle(){
   finally{ hideLoading(); if(btn){ btn.disabled=false; btn.textContent='Pay via Zelle'; } }
 }
 
+// Clickwrap consent gate for the New Booking pay step: the $100 date-lock / pay-in-full / Zelle buttons
+// stay disabled until the customer checks the "I agree" box, and the exact text + version are POSTed with
+// the checkout so the worker (_stampConsent) records bank-grade proof of agreement BEFORE payment.
+// Keep PB_TERMS_VERSION in lockstep with the worker's PB_TERMS_VERSION.
+var PB_TERMS_VERSION = '2026-12-24';
+function nbConsentToggle(){
+  var ck=document.getElementById('nb-consent'); var on=!!(ck&&ck.checked);
+  ['nb-btn-datelock','nb-btn-full','nb-btn-zelle'].forEach(function(id){
+    var b=document.getElementById(id);
+    if(b){ b.disabled=!on; b.style.opacity=on?'1':'.45'; b.style.cursor=on?'pointer':'not-allowed'; }
+  });
+}
+function nbConsentPayload(){
+  var ck=document.getElementById('nb-consent'); var el=document.getElementById('nb-consent-text');
+  return { agreed: !!(ck&&ck.checked), termsVersion: PB_TERMS_VERSION, shownText: (el?(el.textContent||''):'').replace(/\s+/g,' ').trim(), channel:'portal-new-booking' };
+}
 async function nbCheckout(type){
   const errEl = document.getElementById('nb-error');
   errEl.style.display='none';
+  const _ck = document.getElementById('nb-consent');
+  if(!_ck || !_ck.checked){ errEl.textContent='Please check the box agreeing to the Terms of Service, Rental Agreement and Cancellation / No-Refund Policy before paying.'; errEl.style.display='block'; return; }
   const btnId = type==='full' ? 'nb-btn-full' : 'nb-btn-datelock';
   const btn = document.getElementById(btnId);
   if(btn){ btn.disabled=true; }
@@ -3935,7 +3958,7 @@ async function nbCheckout(type){
   try{
     const r = await fetch(`${WORKER}/portal/checkout-new`,{
       method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({ token: state.token, bookingId: _nbBookingId, paymentType: type })
+      body: JSON.stringify({ token: state.token, bookingId: _nbBookingId, paymentType: type, consent: nbConsentPayload() })
     });
     const d = await r.json();
     if(!r.ok || !d.url){ errEl.textContent=d.error||'Could not start checkout'; errEl.style.display='block'; return; }
