@@ -652,7 +652,7 @@ function fmtDate(d){
   // any device; real timestamps always render in Central Time (business tz).
   const isDateOnly = /^\d{4}-\d{2}-\d{2}$/.test(String(d).trim());
   const dt = new Date(isDateOnly ? d+'T12:00:00Z' : d);
-  if(isNaN(dt)) return d;
+  if(isNaN(dt)) return esc(d);   // no date: a stranger can have typed anything, show it as text
   return dt.toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:isDateOnly?'UTC':'America/Chicago'});
 }
 
@@ -2161,6 +2161,13 @@ function _portalSessionExpired(){
   toast('Session expired \u2014 please sign out and sign back in to pay.','error');
 }
 
+// The page shows a request as paid before the server has booked the payment (Square tells it a moment later): "Pay Remaining
+// Balance" comes off the balance shown here too, so this page does not ask for the same money again.
+function _showChargePaid(b, c, at){
+  if(!c.paidAt && c.category==='balance' && b.remainingBalance!=null) b.remainingBalance = Math.max(0, Math.round((Number(b.remainingBalance)-Number(c.amount))*100)/100);
+  c.paidAt = at;
+}
+
 // Resolve a Stripe payment confirmation that couldn't be marked-paid at return time (no session
 // yet, or the mark-paid call failed) \u2014 called on next portal load/login so the payment is never
 // silently lost. Reads pb_pending_pay from sessionStorage and clears it ONLY on confirmed success.
@@ -2184,7 +2191,7 @@ function _resolvePendingPay(){
       var _pBk = state.bookings.find(function(x){ return x.id===pend.bookingId; });
       if(_pBk){
         if(pend.chargeId){
-          (_pBk.portalCharges||[]).forEach(function(c){ if(c && c.id===pend.chargeId && !c.paidAt) c.paidAt=_pNow; });
+          (_pBk.portalCharges||[]).forEach(function(c){ if(c && c.id===pend.chargeId && !c.paidAt) _showChargePaid(_pBk, c, _pNow); });
         } else {
           if(!_pBk.balancePaidAt) _pBk.balancePaidAt = _pNow;
           if(!_pBk.balancePaidMethod) _pBk.balancePaidMethod = 'Stripe (portal)';
@@ -2290,7 +2297,7 @@ document.addEventListener('DOMContentLoaded',()=>{
       var _pBk = state.bookings.find(function(x){ return x.id===paidBkId; });
       if(_pBk){
         if(paidChgId){
-          (_pBk.portalCharges||[]).forEach(function(c){ if(c&&c.id===paidChgId) c.paidAt=_paidNow; });
+          (_pBk.portalCharges||[]).forEach(function(c){ if(c&&c.id===paidChgId) _showChargePaid(_pBk, c, _paidNow); });
         } else {
           _pBk.balancePaidAt = _paidNow;
         }
@@ -2327,7 +2334,7 @@ document.addEventListener('DOMContentLoaded',()=>{
                 if(_pBk){
                   if(paidChgId){
                     (_pBk.portalCharges||[]).forEach(function(c){
-                      if(c && c.id===paidChgId && !c.paidAt) c.paidAt = _paidNow;
+                      if(c && c.id===paidChgId && !c.paidAt) _showChargePaid(_pBk, c, _paidNow);
                     });
                   } else {
                     if(!_pBk.balancePaidAt) _pBk.balancePaidAt = _paidNow;
@@ -2460,8 +2467,8 @@ function renderContractTab(){
     var sigDateStr = sigDate ? (function(){ try{ return new Date(sigDate).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}); }catch(e){ return String(sigDate); } })() : '';
     var exts = _pbCumulativeOn() ? (b.extensions||[]).filter(Boolean) : [];
     html += '<div class="card" style="margin-bottom:14px;">'
-      + '<div class="card-header"><div><div class="vehicle-name" style="font-size:15px;">' + (b.vehicle||b.car||'Rental Agreement') + '</div>'
-      + '<div style="font-size:12px;color:var(--text-muted);margin-top:2px;">' + (b.startDate||'') + (b.endDate?' \u2013 '+b.endDate:'') + '</div></div>'
+      + '<div class="card-header"><div><div class="vehicle-name" style="font-size:15px;">' + esc(b.vehicle||b.car||'Rental Agreement') + '</div>'
+      + '<div style="font-size:12px;color:var(--text-muted);margin-top:2px;">' + esc(b.startDate||'') + (b.endDate?' \u2013 '+esc(b.endDate):'') + '</div></div>'
       + (fullySigned
         ? '<span style="background:rgba(34,197,94,.15);color:#4ade80;border-radius:20px;padding:4px 10px;font-size:11px;font-weight:700;">\u2705 Signed</span>'
         : (alreadySigned
@@ -3132,6 +3139,8 @@ function showPendingCharges(b){
     const tax   = Math.round(base * 0.0825 * 100) / 100;
     const total = Math.round((base + fee + tax) * 100) / 100;
     const isPaid = !!c.paidAt;
+    if(!isPaid && c.category==='balance' && (b.balancePaidAt ? (b.balancePaidMethod && new Date(b.balancePaidAt)>=new Date(c.createdAt||0))
+      : (b.remainingBalance!=null && !(Number(b.remainingBalance)>0) && !c._noBal && allCharges.some(x => x.paidAt && x._balApplied)))) return '';   // a request for the balance ends when the balance was paid another way (not when the owner only set it to 0)
     if(isPaid){
       const paidDate = c.paidAt ? new Date(c.paidAt).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'America/Chicago'}) : '';
       // Card/Stripe payments include the 5% fee + 8.25% tax; Zelle/cash/etc. paid just the charge amount.
@@ -3452,7 +3461,7 @@ function renderBookings(){
     return `<div class="card">
       <div class="card-header">
         <div>
-          <div class="vehicle-name">${b.vehicleEmoji||'\uD83D\uDE97'} ${b.vehicle||b.vehicleName||'Vehicle'}</div>
+          <div class="vehicle-name">${b.vehicleEmoji||'\uD83D\uDE97'} ${esc(b.vehicle||b.vehicleName||'Vehicle')}</div>
           <div class="booking-meta" style="margin-top:4px;">${dateRange}</div>
         </div>
         ${statusBadge(b.status||'pending')}
